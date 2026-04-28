@@ -1,0 +1,485 @@
+{
+  "name": "AI Agency Client Onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Welcome to Our AI Automation Agency! 🚀",
+        "formDescription": "We're excited to get started! Please fill out this form so we can set up your project workspace.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Your Name",
+              "placeholder": "John Smith",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "john@company.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company Name",
+              "placeholder": "Acme Corp",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Website",
+              "placeholder": "https://acmecorp.com"
+            },
+            {
+              "fieldLabel": "Project Brief / Scope Document",
+              "fieldType": "file",
+              "acceptFileTypes": ".pdf,.docx,.txt",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Preferred Communication",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Email"
+                  },
+                  {
+                    "option": "Slack"
+                  },
+                  {
+                    "option": "Both"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        64
+      ],
+      "id": "310b7ff6-0c02-47a6-9d79-183f9db70f65",
+      "name": "Client Onboarding Form",
+      "webhookId": "6398cf4e-6396-42bb-86f7-3ee05a9c11a0"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Project_Brief___Scope_Document",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        688,
+        64
+      ],
+      "id": "7b61bbca-3e2d-450c-87d7-0b93405166b0",
+      "name": "Extract Project Brief"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "project-info",
+              "name": "projectBrief",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "client-name",
+              "name": "clientName",
+              "value": "={{ $('Client Onboarding Form').item.json['Your Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "client-email",
+              "name": "clientEmail",
+              "value": "={{ $('Client Onboarding Form').item.json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "company-name",
+              "name": "companyName",
+              "value": "={{ $('Client Onboarding Form').item.json['Company Name'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        64
+      ],
+      "id": "029bf7dd-85d5-44b5-8a4b-325c23ac2673",
+      "name": "Prepare Data"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "folder",
+        "team": "=90182664027",
+        "space": "=901810833066",
+        "name": "={{ $json.companyName }} | Client Project"
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -32
+      ],
+      "id": "870d5a6e-668d-400e-a6d3-bfdf8f5a1830",
+      "name": "ClickUp: Create Folder",
+      "credentials": {
+        "clickUpOAuth2Api": {
+          "id": "brFCckQY8qPMG7Kv",
+          "name": "ClickUp OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "list",
+        "operation": "create",
+        "team": "YOUR_TEAM_ID",
+        "space": "YOUR_SPACE_ID",
+        "folder": "={{ $json.id }}",
+        "name": "Onboarding Tasks",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -32
+      ],
+      "id": "a9080703-0ecc-42da-b304-90584b9dcaf8",
+      "name": "ClickUp: Create List",
+      "credentials": {
+        "clickUpOAuth2Api": {
+          "id": "brFCckQY8qPMG7Kv",
+          "name": "ClickUp OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1504,
+        272
+      ],
+      "id": "f7c799e8-a0be-4a7f-b5de-cba2d0f08c96",
+      "name": "OpenAI GPT-4o Mini",
+      "credentials": {
+        "openAiApi": {
+          "id": "xgJnA5mi3eE2UTbe",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Prepare Data').item.json.projectBrief }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an AI project manager for an automation agency. Analyze the project brief and create  5-25 actionable tasks.\n\nFor each task:\n- Create a clear title (max 60 chars)\n- Write a detailed description\n- Estimate duration in days from today\n- Set priority (you decide it according to your knowledge) (1=urgent, 2=high, 3=normal, 4=low)\n- Add relevant tags\n\nToday's date: {{ $now.format('MM/DD/YYYY') }}\n\nFocus on:\n1. Initial discovery & requirements gathering\n2. Technical setup & integrations\n3. Development/implementation phases\n4. Testing & QA\n5. Deployment & handoff\n6. Documentation & training\n\nBe specific and actionable. Each task should be completable by one person."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        1584,
+        -32
+      ],
+      "id": "e8b52ccd-3d07-4e55-86eb-9d0b70de5cb9",
+      "name": "AI Task Generator"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"tasks\": [\n    {\n      \"title\": \"Initial Discovery Call\",\n      \"description\": \"Schedule 60-min call to review requirements and align on project scope.\",\n      \"due_date\": \"12/28/2024\",\n      \"priority\": 2,\n      \"tags\": [\"discovery\", \"kickoff\"]\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1720,
+        192
+      ],
+      "id": "d4a44feb-2f37-4e00-88c9-a541b4c6e16a",
+      "name": "Structure Task Output"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.tasks",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1936,
+        -32
+      ],
+      "id": "fe89b953-1348-47d8-a063-6a27366c7960",
+      "name": "Split Tasks"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "team": "YOUR_TEAM_ID",
+        "space": "YOUR_SPACE_ID",
+        "folder": "={{ $('ClickUp: Create Folder').item.json.id }}",
+        "list": "={{ $('ClickUp: Create List').item.json.id }}",
+        "name": "={{ $json.title }}",
+        "additionalFields": {
+          "content": "={{ $json.description }}",
+          "dueDate": "={{ $json.due_date }}",
+          "priority": "={{ $json.priority }}",
+          "tags": "={{ $json.tags }}"
+        }
+      },
+      "type": "n8n-nodes-base.clickUp",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        -32
+      ],
+      "id": "6427d055-34e4-482d-a97e-92a79d2b1c8f",
+      "name": "ClickUp: Create Tasks",
+      "credentials": {
+        "clickUpOAuth2Api": {
+          "id": "brFCckQY8qPMG7Kv",
+          "name": "ClickUp OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pageId": {
+          "__rl": true,
+          "value": "YOUR_NOTION_DATABASE_ID",
+          "mode": "id"
+        },
+        "title": "={{ $('Prepare Data').item.json.companyName }} - Client Workspace",
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "heading_2",
+              "richText": "📋 Project Overview"
+            },
+            {
+              "richText": "Welcome! This is your central workspace for the project."
+            },
+            {
+              "type": "heading_2",
+              "richText": "🔗 Quick Links"
+            },
+            {
+              "type": "bulleted_list_item",
+              "richText": "ClickUp Project: [Link will be added]"
+            },
+            {
+              "type": "bulleted_list_item",
+              "richText": "Slack Channel: [Link will be added]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1136,
+        160
+      ],
+      "id": "6c3a7679-5348-4c37-ba68-7617ed798486",
+      "name": "Notion: Create Client Page",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "## 🎯 AI Agency Onboarding Workflow\n\n**Purpose:** Automate client onboarding for AI/Automation projects\n\n**What it does:**\n1. Client fills form with project brief\n2. AI reads brief and generates 15-25 tasks\n3. Creates ClickUp project with all tasks\n4. Creates Notion workspace page\n5. Sends professional welcome email\n\n**Setup Required:**\n- ClickUp credentials\n- Notion credentials\n- OpenAI API key\n- SMTP email credentials\n\n**Cost per client:** ~$0.05 (OpenAI API)",
+        "height": 400,
+        "width": 320,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        -400
+      ],
+      "id": "819e9cb2-53e2-4bd5-9ca2-e465e72235ea",
+      "name": "Workflow Info"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Client Onboarding Form').item.json.Email }}",
+        "subject": "=Your Project Workspace is Ready! 🚀",
+        "message": "=Welcome {{ $('Prepare Data').item.json.clientName }} - Your Project Workspace is Ready! 🚀",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        -32
+      ],
+      "id": "7637c219-bee4-415c-9f60-47c03620a3e9",
+      "name": "Send message and wait for response",
+      "webhookId": "1b48089d-d87d-4f91-aab5-6b9144049af2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "RvjYlEwvyEnvQn0b",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Client Onboarding Form": {
+      "main": [
+        [
+          {
+            "node": "Extract Project Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Project Brief": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data": {
+      "main": [
+        [
+          {
+            "node": "ClickUp: Create Folder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notion: Create Client Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClickUp: Create Folder": {
+      "main": [
+        [
+          {
+            "node": "ClickUp: Create List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClickUp: Create List": {
+      "main": [
+        [
+          {
+            "node": "AI Task Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4o Mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Task Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Task Output": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Task Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Task Generator": {
+      "main": [
+        [
+          {
+            "node": "Split Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Tasks": {
+      "main": [
+        [
+          {
+            "node": "ClickUp: Create Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClickUp: Create Tasks": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5910261d-df4b-4aa3-b46e-6f5cdd93ccb2",
+  "meta": {
+    "instanceId": "f27fb0887e60c65b9bf63be4fd208a5e1d58907ce02867d4d8a6a940a1a27d27"
+  },
+  "id": "xjLZ7VKog0wiJUeK",
+  "tags": []
+}
